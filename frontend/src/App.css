@@ -11,6 +11,35 @@
   margin-bottom: 42px;
 }
 
+.theme-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid #e1e6e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #39473f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: #cbd6ce;
+  background: #f3f7f3;
+}
+
+.theme-toggle span {
+  font-size: 16px;
+  line-height: 1;
+}
+
 .brand-mark,
 .section-icon {
   display: grid;
@@ -449,6 +478,178 @@ td {
   font-size: 12px;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  background: #141b17;
+}
+
+.app-shell[data-theme='dark'] .eyebrow {
+  color: #9aa89e;
+}
+
+.app-shell[data-theme='dark'] .page-header h1 {
+  color: #e0e9e3;
+}
+
+.app-shell[data-theme='dark'] .page-description {
+  color: #a4b0a7;
+}
+
+.app-shell[data-theme='dark'] .theme-toggle {
+  border-color: #3a4a40;
+  background: #202a24;
+  color: #d5e0d8;
+}
+
+.app-shell[data-theme='dark'] .theme-toggle:hover {
+  border-color: #506456;
+  background: #29362e;
+}
+
+.app-shell[data-theme='dark'] .panel {
+  border-color: #2e3b33;
+  background: #1b241f;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 16%);
+}
+
+.app-shell[data-theme='dark'] .section-heading h2,
+.app-shell[data-theme='dark'] .records-heading h2 {
+  color: #dce6df;
+}
+
+.app-shell[data-theme='dark'] .form-panel label {
+  color: #c3cec6;
+}
+
+.app-shell[data-theme='dark'] .form-panel input,
+.app-shell[data-theme='dark'] .form-panel textarea {
+  border-color: #39483e;
+  background: #151c18;
+  color: #dce6df;
+}
+
+.app-shell[data-theme='dark'] .form-panel input::placeholder,
+.app-shell[data-theme='dark'] .form-panel textarea::placeholder {
+  color: #859389;
+}
+
+.app-shell[data-theme='dark'] .form-panel input:focus,
+.app-shell[data-theme='dark'] .form-panel textarea:focus {
+  border-color: #71927e;
+  box-shadow: 0 0 0 3px rgb(113 146 126 / 18%);
+}
+
+.app-shell[data-theme='dark'] .button-quiet {
+  background: #2a362e;
+  color: #c6d1c9;
+}
+
+.app-shell[data-theme='dark'] .button-quiet:hover {
+  background: #35433a;
+}
+
+.app-shell[data-theme='dark'] .form-footnote {
+  color: #9aa79e;
+}
+
+.app-shell[data-theme='dark'] .count {
+  background: #26382c;
+  color: #a8c9b2;
+}
+
+.app-shell[data-theme='dark'] .refresh-button {
+  border-color: #354239;
+  background: #1b241f;
+  color: #b7c5bc;
+}
+
+.app-shell[data-theme='dark'] .refresh-button:hover {
+  background: #29362e;
+}
+
+.app-shell[data-theme='dark'] thead {
+  background: #222c26;
+}
+
+.app-shell[data-theme='dark'] th {
+  color: #9aa79e;
+}
+
+.app-shell[data-theme='dark'] td {
+  border-top-color: #2c3931;
+  color: #c4d0c8;
+}
+
+.app-shell[data-theme='dark'] .contact-name {
+  color: #e0e9e3;
+}
+
+.app-shell[data-theme='dark'] .contact-email {
+  color: #a6b3aa;
+}
+
+.app-shell[data-theme='dark'] .contact-email:hover,
+.app-shell[data-theme='dark'] .icon-button:hover {
+  color: #a8c9b2;
+}
+
+.app-shell[data-theme='dark'] .secondary-cell {
+  color: #aeb9b1;
+}
+
+.app-shell[data-theme='dark'] .icon-button {
+  color: #a6b4aa;
+}
+
+.app-shell[data-theme='dark'] .icon-button:hover {
+  border-color: #3a4a40;
+  background: #29362e;
+}
+
+.app-shell[data-theme='dark'] .delete-button:hover {
+  border-color: #68413c;
+  background: #352522;
+  color: #f09a8e;
+}
+
+.app-shell[data-theme='dark'] .empty-state {
+  color: #a5b1a8;
+}
+
+.app-shell[data-theme='dark'] .empty-state strong {
+  color: #d5dfd8;
+}
+
+.app-shell[data-theme='dark'] .empty-icon {
+  background: #26362c;
+  color: #a8c9b2;
+}
+
+.app-shell[data-theme='dark'] .loader {
+  border-color: #39483e;
+  border-top-color: #8cb59a;
+}
+
+.app-shell[data-theme='dark'] .records-footer {
+  border-top-color: #2c3931;
+  color: #9aa79e;
+}
+
+.app-shell[data-theme='dark'] .records-footer > span:nth-child(2) {
+  color: #718077;
+}
+
+.app-shell[data-theme='dark'] .page-footer {
+  border-top-color: #2e3b33;
+  color: #9aa79e;
+}
+
+.app-shell[data-theme='dark'] .notice {
+  border-color: #67413c;
+  background: #30221f;
+  color: #f0a197;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -479,6 +680,12 @@ td {
   .page-header {
     gap: 13px;
     margin-bottom: 28px;
+  }
+
+  .theme-toggle {
+    gap: 6px;
+    padding: 0 9px;
+    font-size: 11px;
   }
 
   .brand-mark {
