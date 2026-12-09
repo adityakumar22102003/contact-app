@@ -1,0 +1,179 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish GHCR images
+    if: >-
+      ${{
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
+      }}
+    runs-on: ubuntu-latest
+    outputs:
+      image_prefix: ${{ steps.image-names.outputs.prefix }}
+      deploy_sha: ${{ github.event.workflow_run.head_sha }}
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Check out tested source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Normalize image repository name
+        id: image-names
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ steps.image-names.outputs.prefix }}-backend:sha-${{ env.DEPLOY_SHA }}
+            ${{ steps.image-names.outputs.prefix }}-backend:latest
+
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ steps.image-names.outputs.prefix }}-frontend:sha-${{ env.DEPLOY_SHA }}
+            ${{ steps.image-names.outputs.prefix }}-frontend:latest
+
+  deploy:
+    name: Deploy to EC2
+    needs: publish
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_SHA: ${{ needs.publish.outputs.deploy_sha }}
+      IMAGE_PREFIX: ${{ needs.publish.outputs.image_prefix }}
+    steps:
+      - name: Check out deployment configuration
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.deploy_sha }}
+
+      - name: Prepare deployment files
+        env:
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          BACKEND_IMAGE: ${{ env.IMAGE_PREFIX }}-backend:sha-${{ env.DEPLOY_SHA }}
+          FRONTEND_IMAGE: ${{ env.IMAGE_PREFIX }}-frontend:sha-${{ env.DEPLOY_SHA }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def dotenv_value(value):
+              if "\n" in value or "\r" in value:
+                  raise ValueError("Deployment values must not contain newlines")
+              return "'" + value.replace("'", "\\'") + "'"
+
+          names = (
+              "POSTGRES_DB",
+              "POSTGRES_USER",
+              "POSTGRES_PASSWORD",
+              "GHCR_USERNAME",
+              "BACKEND_IMAGE",
+              "FRONTEND_IMAGE",
+          )
+          missing = [name for name in names if not os.environ.get(name)]
+          if missing:
+              raise SystemExit("Missing required GitHub secrets or image values: " + ", ".join(missing))
+
+          env_file = Path(os.environ["RUNNER_TEMP"]) / "contact-directory.env"
+          env_file.write_text("".join(f"{name}={dotenv_value(os.environ[name])}\n" for name in names))
+          env_file.chmod(0o600)
+
+          token = os.environ.get("GHCR_PULL_TOKEN", "")
+          if not token:
+              raise SystemExit("Set the GHCR_PULL_TOKEN secret to a token with read:packages access")
+          token_file = Path(os.environ["RUNNER_TEMP"]) / "ghcr-token"
+          token_file.write_text(token)
+          token_file.chmod(0o600)
+          PY
+          install -m 700 -d "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$EC2_SSH_KEY" > "$RUNNER_TEMP/ssh/deploy_key"
+          chmod 600 "$RUNNER_TEMP/ssh/deploy_key"
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+          tar -C deploy -czf "$RUNNER_TEMP/deploy-config.tar.gz" \
+            compose.ec2.yml compose.blue.yml compose.green.yml nginx scripts
+        shell: bash
+
+      - name: Copy files to EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i "$RUNNER_TEMP/ssh/deploy_key" \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o StrictHostKeyChecking=yes \
+            "$EC2_USER@$EC2_HOST" 'mkdir -p "$HOME/contact-directory"'
+          scp -i "$RUNNER_TEMP/ssh/deploy_key" \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o StrictHostKeyChecking=yes \
+            "$RUNNER_TEMP/contact-directory.env" \
+            "$RUNNER_TEMP/ghcr-token" \
+            "$RUNNER_TEMP/deploy-config.tar.gz" \
+            "$EC2_USER@$EC2_HOST:contact-directory/"
+
+      - name: Pull and deploy on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i "$RUNNER_TEMP/ssh/deploy_key" \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o StrictHostKeyChecking=yes \
+            "$EC2_USER@$EC2_HOST" 'bash -s' <<'REMOTE'
+          set -Eeuo pipefail
+          cd "$HOME/contact-directory"
+          chmod 600 contact-directory.env ghcr-token
+          mv contact-directory.env .env
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f ghcr-token' EXIT
+          tar -xzf deploy-config.tar.gz
+          rm -f deploy-config.tar.gz
+
+          GHCR_USERNAME="$(sed -n "s/^GHCR_USERNAME='\\(.*\\)'$/\\1/p" .env)"
+          if [ -z "$GHCR_USERNAME" ]; then
+            echo "GHCR_USERNAME is missing from the deployment environment" >&2
+            exit 1
+          fi
+          docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin < ghcr-token
+          bash scripts/deploy.sh deploy
+          REMOTE

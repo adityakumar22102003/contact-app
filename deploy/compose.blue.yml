@@ -1,0 +1,31 @@
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE}
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    networks:
+      - default
+      - database
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - blue-frontend
+
+networks:
+  default: {}
+  database:
+    external: true
+    name: contact-directory_default
+  edge:
+    external: true
+    name: contact-directory-edge
