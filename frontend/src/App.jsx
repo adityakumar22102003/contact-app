@@ -29,6 +29,14 @@ function App() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [theme, setTheme] = useState(
+    () => window.localStorage.getItem('contact-directory-theme') === 'dark' ? 'dark' : 'light',
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('contact-directory-theme', theme)
+  }, [theme])
 
   const loadRecords = useCallback(async () => {
     try {
@@ -115,7 +123,7 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-theme={theme}>
       <header className="page-header">
         <div className="brand-mark" aria-hidden="true">CR</div>
         <div>
@@ -123,6 +131,16 @@ function App() {
           <h1>Keep your people close.</h1>
           <p className="page-description">A simple place to keep every important detail in one place.</p>
         </div>
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={() => setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          aria-pressed={theme === 'dark'}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </button>
       </header>
 
       {error && <div className="notice" role="alert">{error}</div>}
