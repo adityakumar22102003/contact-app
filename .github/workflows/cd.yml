@@ -129,6 +129,8 @@ jobs:
           install -m 700 -d "$RUNNER_TEMP/ssh"
           printf '%s\n' "$EC2_SSH_KEY" > "$RUNNER_TEMP/ssh/deploy_key"
           chmod 600 "$RUNNER_TEMP/ssh/deploy_key"
+          ssh-keygen -y -f "$RUNNER_TEMP/ssh/deploy_key" > /dev/null \
+            || { echo "SSH private key is invalid in GitHub Actions"; exit 1; }
           printf '%s\n' "$EC2_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
           chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
           tar -C deploy -czf "$RUNNER_TEMP/deploy-config.tar.gz" \
