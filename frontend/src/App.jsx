@@ -57,7 +57,7 @@ function App() {
         if (active) setRecords(loadedRecords)
       })
       .catch((loadError) => {
-        if (active) setError(`Could not load records. ${loadError.message}`)
+        if (active) setError(`Could not load records. Try after sometime! ${loadError.message}`)
       })
       .finally(() => {
         if (active) setLoading(false)
