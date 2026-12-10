@@ -106,9 +106,9 @@ class ContactRecordServiceTests {
 		ContactRecord record = new ContactRecord();
 		record.setId(id);
 		record.setName(name);
-		record.setEmail("ada@example.com");
-		record.setPhone("1234567890");
-		record.setAddress("Test address");
+		record.setEmail("you@example.com");
+		record.setPhone("9876054321");
+		record.setAddress("Address");
 		return record;
 	}
 }
