@@ -141,26 +141,38 @@ jobs:
         run: npm ci
 
       - name: Scan backend dependencies
+        id: backend-scan
         working-directory: backend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk test --all-projects --severity-threshold=high
 
       - name: Scan frontend dependencies
+        if: success() || failure()
         working-directory: frontend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk test --all-projects --severity-threshold=high
 
       - name: Monitor backend dependencies
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: >-
+          ${{
+            (success() || failure()) &&
+            github.event_name == 'push' &&
+            github.ref == 'refs/heads/main'
+          }}
         working-directory: backend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk monitor --all-projects
 
       - name: Monitor frontend dependencies
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: >-
+          ${{
+            (success() || failure()) &&
+            github.event_name == 'push' &&
+            github.ref == 'refs/heads/main'
+          }}
         working-directory: frontend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
